@@ -3,25 +3,25 @@ name: mcpulsor-server-and-inspector
 
 services:
 
-  server-stdio:
-    build:
-      context: .                  # <= REPO ROOT so parent POM is visible
-      dockerfile: ./mcpulsor-server/Dockerfile
-      target: stdio
-      args:
-        MODULE_DIR: ./mcpulsor-server         # build the server module
-        #MAIN_CLASS: edu.example.McpExampleServerApplication
-    image: mcpulsor-server:stdio
-    container_name: mcpulsor-server-stdio
-    environment:
-      HOST: "0.0.0.0"
-      MCP_TRANSPORT: "STDIO"
-      DANGEROUSLY_BIND_ALL_INTERFACES: "true"
-      ALLOWED_ORIGINS: "http://localhost:6274"
-      #DANGEROUSLY_OMIT_AUTH: "true"e
-    ports:
-      - "127.0.0.1:6274:6274"      # Inspector UI (stdio)
-      - "127.0.0.1:6277:6277"      # Inspector proxy (stdio)
+#  server-stdio:
+#    build:
+#      context: .                  # <= REPO ROOT so parent POM is visible
+#      dockerfile: ./mcpulsor-server/Dockerfile
+#      target: stdio
+#      args:
+#        MODULE_DIR: ./mcpulsor-server         # build the server module
+#        #MAIN_CLASS: edu.example.McpExampleServerApplication
+#    image: mcpulsor-server:stdio
+#    container_name: mcpulsor-server-stdio
+#    environment:
+#      HOST: "0.0.0.0"
+#      MCP_TRANSPORT: "STDIO"
+#      DANGEROUSLY_BIND_ALL_INTERFACES: "true"
+#      ALLOWED_ORIGINS: "http://localhost:6274"
+#      #DANGEROUSLY_OMIT_AUTH: "true"e
+#    ports:
+#      - "127.0.0.1:6274:6274"      # Inspector UI (stdio)
+#      - "127.0.0.1:6277:6277"      # Inspector proxy (stdio)
 
   # -------- HTTP: Java MCP server -----------------------------
   server-http:
@@ -53,26 +53,26 @@ services:
       - "6274:6274"                # Inspector UI (http)
       - "6277:6277"                # Inspector proxy (http)
 
-#  ollama:
-#    image: ollama/ollama
-#    container_name: ollama
-#    ports:
-#      - "11434:11434"
-#    volumes:
-#      - ./ollama:/root/.ollama
-#    #    deploy:
-#    #      resources:
-#    #        reservations:
-#    #          devices:
-#    #            - driver: nvidia
-#    #              count: 1
-#    #              capabilities: [ gpu ]
-#    entrypoint: >
-#      /bin/sh -c "
-#        ollama serve &
-#        sleep 2 &&
-#        ollama pull gemma3:4b-it-q4_K_M &&
-#        ollama pull PetrosStav/gemma3-tools:4b
-#        wait
-#      "
-#    restart: unless-stopped
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [ gpu ]
+    entrypoint: >
+      /bin/sh -c "
+        ollama serve &
+        sleep 2 &&
+        ollama pull gemma3:4b-it-q4_K_M &&
+        ollama pull PetrosStav/gemma3-tools:4b
+        wait
+      "
+    restart: unless-stopped

@@ -22,13 +22,13 @@ RUN --mount=type=cache,target=/root/.m2 \
 #    cp "$JAR" /app/app.jar
 
 # ---------- Runtime: STDIO + Inspector (one container) ----------
-FROM eclipse-temurin:25-jre-alpine AS stdio
-WORKDIR /app
-RUN apk add --no-cache nodejs npm
-COPY --from=build /app/app.jar /app/app.jar
-
-EXPOSE 6274 6277
-CMD sh -c 'npx @modelcontextprotocol/inspector -e MCP_TRANSPORT=$MCP_TRANSPORT -- java -jar /app/app.jar'
+#FROM eclipse-temurin:25-jre-alpine AS stdio
+#WORKDIR /app
+#RUN apk add --no-cache nodejs npm
+#COPY --from=build /app/app.jar /app/app.jar
+#
+#EXPOSE 6274 6277
+#CMD sh -c 'npx @modelcontextprotocol/inspector -e MCP_TRANSPORT=$MCP_TRANSPORT -- java -jar /app/app.jar'
 
 # ---------- Runtime: HTTP server only (inspector separate) ----------
 FROM eclipse-temurin:25-jre-alpine AS http
