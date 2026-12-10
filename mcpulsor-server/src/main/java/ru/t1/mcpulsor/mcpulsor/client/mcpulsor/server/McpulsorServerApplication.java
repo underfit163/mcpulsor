@@ -1,4 +1,4 @@
-package ru.t1.mcpulsor.server;
+package ru.t1.mcpulsor.mcpulsor.client.mcpulsor.server;
 
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.server.McpServer;
@@ -15,12 +15,12 @@ import java.util.List;
 
 public class McpulsorServerApplication {
 
-    static void main() {
+    static void main() throws Exception {
         System.out.println("Server Application Started");
 
-        useStdioServerTransportProvider();
+        //useStdioServerTransportProvider();
 
-        //useHttpServerTransportProvider();
+        useHttpServerTransportProvider();
     }
 
     private static void useStdioServerTransportProvider() {

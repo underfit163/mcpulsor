@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: mcpulsor-host
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: gemma3:4b-it-q4_K_M
+        #model: PetrosStav/gemma3-tools:4b

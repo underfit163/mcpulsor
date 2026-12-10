@@ -6,10 +6,12 @@
 
     <groupId>ru.t1</groupId>
     <artifactId>mcpulsor</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <modules>
         <module>mcpulsor-server</module>
+        <module>mcpulsor-client</module>
+        <module>mcpulsor-host</module>
     </modules>
 
     <properties>
