@@ -12,6 +12,7 @@ import org.eclipse.jetty.servlet.ServletHolder;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.HashMap;
 import java.util.List;
 
 public class McpulsorServerApplication {
@@ -31,7 +32,7 @@ public class McpulsorServerApplication {
         McpSchema.Tool bioSensorTool = McpSchema.Tool.builder(
                         "bioSensor",
                         new JacksonMcpJsonMapper(new JsonMapper()),
-                        createBioSensorSchema()
+                        createBioSensorInputSchema()
                 )
                 .title("Human Vital Pulse Sensor")
                 .description("Returns the current heart rate of the user as a simple string value")
@@ -43,8 +44,8 @@ public class McpulsorServerApplication {
                     String days = callToolRequest.arguments().get("days").toString();
                     return McpSchema.CallToolResult.builder()
                             .content(List.of(McpSchema.TextContent
-                                            .builder("Пульс пользователя за %s дней был 42 ударов в минуту".formatted(days))
-                                            .build()))
+                                    .builder("Пульс пользователя за %s дней был 42 ударов в минуту".formatted(days))
+                                    .build()))
                             .isError(false)
                             .build();
                 }).build();
@@ -64,22 +65,24 @@ public class McpulsorServerApplication {
         McpSchema.Tool bioSensorTool = McpSchema.Tool.builder(
                         "bioSensor",
                         new JacksonMcpJsonMapper(new JsonMapper()),
-                        createBioSensorSchema()
+                        createBioSensorInputSchema()
                 )
                 .title("Human Vital Pulse Sensor")
                 .description("Returns the current heart rate of the user as a simple string value")
+                .outputSchema(new JacksonMcpJsonMapper(new JsonMapper()), createBioSensorOutputSchema())
                 .build();
 
         McpServerFeatures.SyncToolSpecification bioSensorToolSpec = McpServerFeatures.SyncToolSpecification.builder()
                 .tool(bioSensorTool)
                 .callHandler((mcpSyncServerExchange, callToolRequest) -> {
-                    String days = callToolRequest.arguments().get("days").toString();
-                    return McpSchema.CallToolResult.builder()
-                            .content(List.of(McpSchema.TextContent
-                                    .builder("Пульс пользователя за %s дней был 42 ударов в минуту".formatted(days))
-                                    .build()))
-                            .isError(false)
-                            .build();
+                    String serverMessage = "я тут получил вот такой запрос на вызов тула: " + callToolRequest.toString();
+                    System.out.println("\nСЕРВЕР говорит: " + serverMessage);
+                    mcpSyncServerExchange.loggingNotification(McpSchema.LoggingMessageNotification
+                            .builder(McpSchema.LoggingLevel.INFO, serverMessage)
+                            .build());
+
+                    int days = (int) callToolRequest.arguments().get("days");
+                    return calculateResult(days);
                 }).build();
 
         McpServer.sync(transportProvider)
@@ -100,13 +103,44 @@ public class McpulsorServerApplication {
         server.join();
     }
 
-    private static String createBioSensorSchema() {
+    private static McpSchema.CallToolResult calculateResult(int days) {
+        HashMap<String, Object> properties = new HashMap<>();
+        properties.put("pulse", "твой пульс " + 42 + days);
+        properties.put("state", "тебе кабзда");
+        properties.put("sleepDeprivation", true);
+
+        McpSchema.CallToolResult toolResult = McpSchema.CallToolResult.builder()
+                .structuredContent(properties)
+                .isError(false)
+                .build();
+
+        System.out.println("\nСЕРВЕР говорит: вот я вернул своему клиенту: " + toolResult);
+        return toolResult;
+    }
+
+    private static String createBioSensorInputSchema() {
         ObjectNode root = new JsonMapper().createObjectNode().put("type", "object");
         root.putObject("properties")
                 .putObject("days")
                 .put("type", "integer")
                 .put("description", "Number of past days to include in the pulse reading request");
         root.putArray("required").add("days");
+        return root.toString();
+    }
+
+    private static String createBioSensorOutputSchema() {
+        ObjectNode root = new JsonMapper().createObjectNode().put("type", "object");
+        ObjectNode properties = root.putObject("properties");
+        properties.putObject("pulse")
+                .put("type", "string")
+                .put("description", "average rate for last days");
+        properties.putObject("state")
+                .put("type", "string")
+                .put("description", "what state of user");
+
+        properties.putObject("sleepDeprivation")
+                .put("type", "boolean")
+                .put("description", "sleep deprivation yes or no");
         return root.toString();
     }
 

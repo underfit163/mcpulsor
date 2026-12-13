@@ -1,7 +1,6 @@
 package ru.t1.mcpulsor;
 
 import io.modelcontextprotocol.spec.McpSchema;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,7 +31,7 @@ public class CallToolUtil {
         String toolName = tool.path("name").asString();
         JsonNode parameters = tool.path("parameters");
 
-        Map<String, Object> arguments = mapper.convertValue(parameters, new TypeReference<>() {});
+        Map<String, Object> arguments = mapper.convertValue(parameters, Map.class);
         return McpSchema.CallToolRequest.builder(toolName)
                 .arguments(arguments)
                 .build();
