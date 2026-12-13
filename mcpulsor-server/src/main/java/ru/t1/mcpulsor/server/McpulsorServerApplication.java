@@ -1,4 +1,4 @@
-package ru.t1.mcpulsor.mcpulsor.client.mcpulsor.server;
+package ru.t1.mcpulsor.server;
 
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.server.McpServer;
@@ -10,6 +10,7 @@ import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 
@@ -38,16 +39,15 @@ public class McpulsorServerApplication {
 
         McpServerFeatures.SyncToolSpecification bioSensorToolSpec = McpServerFeatures.SyncToolSpecification.builder()
                 .tool(bioSensorTool)
-                .callHandler((exchange, request) ->
-                        McpSchema.CallToolResult.builder()
-                                .content(List.of(
-                                        McpSchema.TextContent
-                                                .builder("Пульс пользователя 42")
-                                                .build()
-                                ))
-                                .isError(false)
-                                .build())
-                .build();
+                .callHandler((mcpSyncServerExchange, callToolRequest) -> {
+                    String days = callToolRequest.arguments().get("days").toString();
+                    return McpSchema.CallToolResult.builder()
+                            .content(List.of(McpSchema.TextContent
+                                            .builder("Пульс пользователя за %s дней был 42 ударов в минуту".formatted(days))
+                                            .build()))
+                            .isError(false)
+                            .build();
+                }).build();
 
         McpServer.sync(stdioServerTransportProvider)
                 .serverInfo("mcpulsor", "1.0.0-RELEASE") // рассказываем про сервер
@@ -72,16 +72,15 @@ public class McpulsorServerApplication {
 
         McpServerFeatures.SyncToolSpecification bioSensorToolSpec = McpServerFeatures.SyncToolSpecification.builder()
                 .tool(bioSensorTool)
-                .callHandler((exchange, request) ->
-                        McpSchema.CallToolResult.builder()
-                                .content(List.of(
-                                        McpSchema.TextContent
-                                                .builder("Пульс пользователя 42")
-                                                .build()
-                                ))
-                                .isError(false)
-                                .build())
-                .build();
+                .callHandler((mcpSyncServerExchange, callToolRequest) -> {
+                    String days = callToolRequest.arguments().get("days").toString();
+                    return McpSchema.CallToolResult.builder()
+                            .content(List.of(McpSchema.TextContent
+                                    .builder("Пульс пользователя за %s дней был 42 ударов в минуту".formatted(days))
+                                    .build()))
+                            .isError(false)
+                            .build();
+                }).build();
 
         McpServer.sync(transportProvider)
                 .serverInfo("mcpulsor", "1.0.0-RELEASE") // рассказываем про сервер
@@ -102,7 +101,13 @@ public class McpulsorServerApplication {
     }
 
     private static String createBioSensorSchema() {
-        return new JsonMapper().createObjectNode().put("type", "object").toString();
+        ObjectNode root = new JsonMapper().createObjectNode().put("type", "object");
+        root.putObject("properties")
+                .putObject("days")
+                .put("type", "integer")
+                .put("description", "Number of past days to include in the pulse reading request");
+        root.putArray("required").add("days");
+        return root.toString();
     }
 
     private static McpSchema.ServerCapabilities createServerCapabilities() {

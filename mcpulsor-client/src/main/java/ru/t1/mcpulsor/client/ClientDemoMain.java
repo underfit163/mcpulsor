@@ -1,4 +1,4 @@
-package ru.t1.mcpulsor.mcpulsor.client;
+package ru.t1.mcpulsor.client;
 
 
 import io.modelcontextprotocol.client.McpClient;
@@ -9,6 +9,8 @@ import io.modelcontextprotocol.client.transport.StdioClientTransport;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.spec.McpSchema;
 import tools.jackson.databind.json.JsonMapper;
+
+import java.util.Map;
 
 public class ClientDemoMain {
 
@@ -29,6 +31,7 @@ public class ClientDemoMain {
             client.listTools().tools().forEach(System.out::println);
             client.callTool(McpSchema.CallToolRequest
                     .builder("bioSensor")
+                    .arguments(Map.of("days", 777))
                     .build()).content().forEach(System.out::println);
         }
     }
@@ -42,6 +45,7 @@ public class ClientDemoMain {
             client.listTools().tools().forEach(System.out::println);
             client.callTool(McpSchema.CallToolRequest
                     .builder("bioSensor")
+                    .arguments(Map.of("days", 777))
                     .build()).content().forEach(System.out::println);
         }
     }
