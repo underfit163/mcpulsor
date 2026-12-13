@@ -30,25 +30,28 @@ public class Host {
                 .endpoint("/mcpulsor")
                 .build();
 
-        client = McpClient.sync(httpClientTransport).build();
+        client = McpClient.sync(httpClientTransport)
+                .loggingConsumer(loggingMessageNotification ->
+                        System.out.println("\nКлиент говорит: я получил послание от сервера: " + loggingMessageNotification.data()))
+                .build();
         client.initialize();
         McpSchema.ListToolsResult toolsResult = client.listTools();
         systemPrompt = SystemPromptFactory.withTools(toolsResult);
     }
 
     public void printAnswerToUser(String question) {
+        System.out.println("\nХост говорит: пользователь задал вот такой вопрос: " + question);
         AssistantMessage assistantMessage = Objects.requireNonNull(chatClient.prompt()
                 .system(systemPrompt).user(question).call()
                 .chatResponse()).getResult().getOutput();
 
-        System.out.println("assistantMessage:\n" + assistantMessage.getText());
-
         if (CallToolUtil.isToolRequired(assistantMessage.getText())) {
+            System.out.println("\nХост говорит: модель просит чего то сделать: " + assistantMessage.getText());
             McpSchema.CallToolRequest callToolRequest = CallToolUtil.getRequiredTool(assistantMessage.getText());
             String toolResponse = CallToolUtil.wrapResponse(
                     client.callTool(callToolRequest).content().getFirst().toString());
 
-            System.out.println("toolResponse:\n" + toolResponse);
+            System.out.println("\nХост говорит: вот что принес клиент от сервера по просьбе модели: " + toolResponse);
 
             UserMessage userMessage = new UserMessage(question);
             UserMessage toolMessage = new UserMessage(toolResponse);
@@ -59,7 +62,7 @@ public class Host {
                     .call().chatResponse()).getResult().getOutput();
         }
 
-        System.out.println("Result assistantMessage:\n" + assistantMessage.getText());
+        System.out.println("\nХост говорит: итоговый ответ: " + assistantMessage.getText());
     }
 
 }
