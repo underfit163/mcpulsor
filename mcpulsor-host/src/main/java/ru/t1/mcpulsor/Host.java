@@ -9,6 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,6 +21,7 @@ import java.util.Objects;
 @Service
 public class Host {
 
+    private final ChatModel chatModel;
     private final ChatClient chatClient;
 
     private McpSyncClient client;
@@ -31,8 +35,29 @@ public class Host {
                 .build();
 
         client = McpClient.sync(httpClientTransport)
+                .sampling(createMessageRequest -> {
+                    ChatClient samplingChatClient = ChatClient.builder(chatModel)
+                            .defaultOptions(OllamaChatOptions.builder()
+                                    .numPredict(createMessageRequest.maxTokens())
+                                    .temperature(createMessageRequest.temperature())
+                                    .build())
+                            .build();
+
+                    ChatResponse samplingResponse = Objects.requireNonNull(samplingChatClient.prompt()
+                            .system(createMessageRequest.systemPrompt())
+                            .user(createMessageRequest.messages().getFirst().content().toString())
+                            .call()
+                            .chatResponse());
+
+                    return McpSchema.CreateMessageResult.builder(
+                            McpSchema.Role.ASSISTANT,
+                            samplingResponse.getResult().getOutput().getText(),
+                            samplingResponse.getMetadata().getModel())
+                            .build();
+                })
                 .loggingConsumer(loggingMessageNotification ->
                         System.out.println("\nКлиент говорит: я получил послание от сервера: " + loggingMessageNotification.data()))
+                .capabilities(McpSchema.ClientCapabilities.builder().sampling().build())
                 .build();
         client.initialize();
         McpSchema.ListToolsResult toolsResult = client.listTools();

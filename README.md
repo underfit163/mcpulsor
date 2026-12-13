@@ -24,3 +24,8 @@
 
 ## Модуль 4. Host
 ![img_8.png](img_8.png)
+
+## Модуль 7. Семплинг
+![img_9.png](img_9.png)
+
+![img_10.png](img_10.png)

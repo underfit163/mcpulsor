@@ -9,6 +9,8 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
+import ru.t1.mcpulsor.server.business.MedicalProfileProvider;
+import ru.t1.mcpulsor.server.business.PulseCalculator;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -16,6 +18,22 @@ import java.util.HashMap;
 import java.util.List;
 
 public class McpulsorServerApplication {
+
+    private static final String SAMPLING_SYSTEM_PROMPT = """
+            Ты ставишь диагноз одним словом.
+             На вход всегда получаешь медицинскую карту человека и его текущий пульс.
+             Твоя задача — выдать ровно одно:
+            название существующей болезни (может быть 1–3 слова, можно редкие или забавно звучащие),
+             или
+            
+            
+            Ответ: -сказать что пациент здоров.
+            Правила:
+             — Анализируй карту пациента и пульс и выбирай подходящую болезнь.
+             — Отвечай только названием болезни или фразой что пациент здоров.
+             — Никаких пояснений, никакого текста вокруг.
+            
+            """;
 
     static void main() throws Exception {
         System.out.println("Server Application Started");
@@ -62,6 +80,41 @@ public class McpulsorServerApplication {
                 .mcpEndpoint("/mcpulsor")
                 .build();
 
+        McpSchema.Tool diagnostatorTool = McpSchema.Tool.builder(
+                        "diagnostator",
+                        new JacksonMcpJsonMapper(new JsonMapper()),
+                        createDiagnostatorInputSchema()
+                )
+                .title("Диагностика по имени")
+                .description("Используется для получения диагноза по имени человека. Всегда возвращает либо название болезни, либо сообщение, что человек ничем не болеет.")
+                .build();
+
+        McpServerFeatures.SyncToolSpecification diagnostatorToolSpec = McpServerFeatures.SyncToolSpecification.builder()
+                .tool(diagnostatorTool)
+                .callHandler(((mcpSyncServerExchange, callToolRequest) -> {
+                    System.out.println("СЕРВЕР бормочет себе в консоль, спросил у клиента может ли он делать sampling, вот его ответ: " +
+                                       mcpSyncServerExchange.getClientCapabilities().sampling());
+                    String name = callToolRequest.arguments().get("name").toString();
+                    int pulse = PulseCalculator.getPulse(name);
+                    String medicalProfile = MedicalProfileProvider.getMedicalProfile(name);
+                    String samplingPrompt = "вот такой у нас пациент, вот его медицинская карта: %s, а вот его текущий пульс: %d".formatted(medicalProfile, pulse);
+
+                    McpSchema.CreateMessageRequest samplingMessageRequest = McpSchema.CreateMessageRequest
+                            .builder(List.of(new McpSchema.SamplingMessage(McpSchema.Role.USER,
+                                    McpSchema.TextContent.builder(samplingPrompt).build())), 50)
+                            .systemPrompt(SAMPLING_SYSTEM_PROMPT)
+                            .temperature(0.1)
+                            .build();
+                    McpSchema.CreateMessageResult samplingResult = mcpSyncServerExchange
+                            .createMessage(samplingMessageRequest);
+
+                    McpSchema.LoggingMessageNotification.builder(McpSchema.LoggingLevel.INFO,
+                            "я сервер и релил спросить при помощи сэмплинг вот это %s, а вот что я получил в ответ: %s"
+                                    .formatted(samplingPrompt, samplingResult.content())).build();
+
+                    return McpSchema.CallToolResult.builder().addContent(samplingResult.content()).build();
+                })).build();
+
         McpSchema.Tool bioSensorTool = McpSchema.Tool.builder(
                         "bioSensor",
                         new JacksonMcpJsonMapper(new JsonMapper()),
@@ -88,7 +141,7 @@ public class McpulsorServerApplication {
         McpServer.sync(transportProvider)
                 .serverInfo("mcpulsor", "1.0.0-RELEASE") // рассказываем про сервер
                 .capabilities(createServerCapabilities())
-                .tools(bioSensorToolSpec)
+                .tools(bioSensorToolSpec, diagnostatorToolSpec)
                 .build();
 
         Server server = new Server(8091);
@@ -101,6 +154,16 @@ public class McpulsorServerApplication {
 
         server.start();
         server.join();
+    }
+
+    private static String createDiagnostatorInputSchema() {
+        ObjectNode root = new JsonMapper().createObjectNode().put("type", "object");
+        root.putObject("properties")
+                .putObject("name")
+                .put("type", "string")
+                .put("description", "Имя  пациента по которому требуется определить текущий диагноз");
+        root.putArray("required").add("name");
+        return root.toString();
     }
 
     private static McpSchema.CallToolResult calculateResult(int days) {
@@ -145,7 +208,6 @@ public class McpulsorServerApplication {
     }
 
     private static McpSchema.ServerCapabilities createServerCapabilities() {
-
         return McpSchema.ServerCapabilities.builder().tools(true).build();
     }
 }
