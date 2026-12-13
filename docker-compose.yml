@@ -55,7 +55,7 @@ services:
 
   ollama:
     image: ollama/ollama
-    container_name: ollama
+    container_name: mcp-ollama
     ports:
       - "11434:11434"
     volumes:
