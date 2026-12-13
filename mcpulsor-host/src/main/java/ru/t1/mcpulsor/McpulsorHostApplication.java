@@ -28,12 +28,13 @@ public class McpulsorHostApplication {
         String firstQuestion = "какой у меня пульс за сегодня? я буду жить?";
         String secondQuestion = "как я себя чувствую?";
         String thirdQuestion = "учитывая мое здоровье за последние 5 дней бежать ли мне марафон?";
+        String fourQuestion = "Я Коля, чем я болен?";
         Host host = SpringApplication.run(McpulsorHostApplication.class, args).getBean(Host.class);
-        host.printAnswerToUser(firstQuestion);
-//        host.printAnswerToUser("как дела?");
-//        host.printAnswerToUser(secondQuestion);
-//        host.printAnswerToUser(thirdQuestion);
-
+        //host.printAnswerToUser(firstQuestion);
+        //host.printAnswerToUser("как дела?");
+        //host.printAnswerToUser(secondQuestion);
+        //host.printAnswerToUser(thirdQuestion);
+        host.printAnswerToUser(fourQuestion);
     }
 
 }

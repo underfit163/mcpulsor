@@ -26,12 +26,21 @@ public class ClientDemoMain {
                 .endpoint("/mcpulsor")
                 .build();
 
-        try (McpSyncClient client = McpClient.sync(clientTransport).build()) {
+/*        try (McpSyncClient client = McpClient.sync(clientTransport).build()) {
             client.initialize();
             client.listTools().tools().forEach(System.out::println);
             client.callTool(McpSchema.CallToolRequest
                     .builder("bioSensor")
                     .arguments(Map.of("days", 777))
+                    .build()).content().forEach(System.out::println);
+        }*/
+
+        try (McpSyncClient client = McpClient.sync(clientTransport).build()) {
+            client.initialize();
+            client.listTools().tools().forEach(System.out::println);
+            client.callTool(McpSchema.CallToolRequest
+                    .builder("diagnostator")
+                    .arguments(Map.of("name", "Коля"))
                     .build()).content().forEach(System.out::println);
         }
     }
