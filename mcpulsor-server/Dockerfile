@@ -6,20 +6,20 @@ ARG MODULE_DIR=mcpulsor-server
 WORKDIR /src
 COPY . /src
 
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -DskipTests -f "${MODULE_DIR}/pom.xml" clean package \
-    && mkdir -p /app \
-    && cp "${MODULE_DIR}"/target/*-fat.jar /app/app.jar
-
-## Build Spring Boot jar (boot-maven-plugin repackage). Copy the non-original jar to /app/app.jar
 #RUN --mount=type=cache,target=/root/.m2 \
-#    set -eux; \
-#    mvn -DskipTests -f "${MODULE_DIR}/pom.xml" package; \
-#    mkdir -p /app; \
-#    ls -la "${MODULE_DIR}/target"; \
-#    JAR="$(ls -1 ${MODULE_DIR}/target/*.jar | grep -v 'original-' | head -n 1)"; \
-#    echo "Using jar: $JAR"; \
-#    cp "$JAR" /app/app.jar
+#    mvn -DskipTests -f "${MODULE_DIR}/pom.xml" clean package \
+#    && mkdir -p /app \
+#    && cp "${MODULE_DIR}"/target/*-fat.jar /app/app.jar
+
+# Build Spring Boot jar (boot-maven-plugin repackage). Copy the non-original jar to /app/app.jar
+RUN --mount=type=cache,target=/root/.m2 \
+    set -eux; \
+    mvn -DskipTests -f "${MODULE_DIR}/pom.xml" package; \
+    mkdir -p /app; \
+    ls -la "${MODULE_DIR}/target"; \
+    JAR="$(ls -1 ${MODULE_DIR}/target/*.jar | grep -v 'original-' | head -n 1)"; \
+    echo "Using jar: $JAR"; \
+    cp "$JAR" /app/app.jar
 
 # ---------- Runtime: STDIO + Inspector (one container) ----------
 #FROM eclipse-temurin:25-jre-alpine AS stdio
