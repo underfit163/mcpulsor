@@ -1,0 +1,15 @@
+server:
+  port: 8091
+
+spring:
+  ai:
+    mcp:
+      server:
+        name: mcpulsor
+        version: 1.6.6.6
+        annotation-scanner:
+          enabled: true
+        protocol: streamable
+        type: sync
+        streamable-http:
+          mcp-endpoint: /mcpulsor
