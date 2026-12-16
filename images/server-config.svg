@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="558" viewBox="0 0 1200 558" font-family="Arial, sans-serif">
+  <title>Как настроен сервер</title>
+  <rect width="1200" height="558" rx="20" fill="#f7f9fc"/>
+  <text x="44" y="46" font-size="18" font-weight="bold" fill="#08786c">MCPulsor  /  Конфигурация</text>
+  <text x="42" y="102" font-size="38" font-weight="bold" fill="#142941">Как настроен сервер</text>
+  <g text-anchor="middle" font-size="20">
+  <g transform="translate(0 144)">
+    <rect x="44" width="310" height="82" rx="14" fill="#d5f5ee"/>
+    <text x="199" y="48" fill="#075a52" font-weight="bold">server.port</text>
+    <text x="600" y="32" fill="#344960" font-size="17">Порт встроенного Tomcat</text>
+    <path d="M372 55 H826 M816 46 L826 55 L816 64" fill="none" stroke="#14877b" stroke-width="3"/>
+    <rect x="846" width="310" height="82" rx="14" fill="#e1eaff"/>
+    <text x="1001" y="48" fill="#21458b" font-weight="bold">8091</text>
+  </g>
+  <g transform="translate(0 256)">
+    <rect x="44" width="310" height="82" rx="14" fill="#d5f5ee"/>
+    <text x="199" y="48" fill="#075a52" font-weight="bold">protocol</text>
+    <text x="600" y="32" fill="#344960" font-size="17">Тип транспорта MCP</text>
+    <path d="M372 55 H826 M816 46 L826 55 L816 64" fill="none" stroke="#14877b" stroke-width="3"/>
+    <rect x="846" width="310" height="82" rx="14" fill="#e1eaff"/>
+    <text x="1001" y="48" fill="#21458b" font-weight="bold">streamable</text>
+  </g>
+  <g transform="translate(0 368)">
+    <rect x="44" width="310" height="82" rx="14" fill="#d5f5ee"/>
+    <text x="199" y="48" fill="#075a52" font-weight="bold">mcp-endpoint</text>
+    <text x="600" y="32" fill="#344960" font-size="17">Путь к обработчику запросов</text>
+    <path d="M372 55 H826 M816 46 L826 55 L816 64" fill="none" stroke="#14877b" stroke-width="3"/>
+    <rect x="846" width="310" height="82" rx="14" fill="#e1eaff"/>
+    <text x="1001" y="48" fill="#21458b" font-weight="bold">/mcpulsor</text>
+  </g>
+  </g>
+  <rect x="44" y="474" width="1112" height="60" rx="12" fill="#142941"/>
+  <text x="68" y="511" font-size="20" fill="#ffffff">В сети Compose клиент обращается к http://server-http:8091/mcpulsor.</text>
+</svg>
