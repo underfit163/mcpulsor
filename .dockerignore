@@ -1,0 +1,11 @@
+# Local Ollama models (mounted separately by Docker Compose).
+ollama/
+
+# Git and IDE metadata.
+.git/
+.idea/
+
+# Maven build outputs and local diagnostics.
+**/target/
+**/*.log
+**/*.hprof

@@ -11,19 +11,6 @@ import org.springframework.context.annotation.Bean;
 @SpringBootApplication
 public class McpulsorHostApplication {
 
-    @Bean
-    public ChatClient chatClient(ChatModel chatModel,ToolCallbackProvider toolCallbackProvider) {
-        return ChatClient.builder(chatModel)
-                .defaultToolCallbacks(toolCallbackProvider)
-                .defaultOptions(OllamaChatOptions.builder()
-                        .temperature(0.1)
-                        .topK(10)
-                        .topP(0.95)
-                        .repeatPenalty(1.0)
-                        .build())
-                .build();
-    }
-
     static void main(String[] args) {
         String firstQuestion = "какой у меня пульс за сегодня? я буду жить?";
         String secondQuestion = "как я себя чувствую?";

@@ -1,8 +1,10 @@
 package ru.t1.mcpulsor;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.modelcontextprotocol.spec.McpSchema;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -27,12 +29,18 @@ public class CallToolUtil {
         }
 
         String toolCallRequestJson = matcher.group(1).trim();
-        JsonNode tool = mapper.readTree(toolCallRequestJson);
-        String toolName = tool.path("name").asString();
+        JsonNode tool;
+        try {
+            tool = mapper.readTree(toolCallRequestJson);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Invalid JSON in <tool_call>", e);
+        }
+        String toolName = tool.path("name").asText();
         JsonNode parameters = tool.path("parameters");
 
-        Map<String, Object> arguments = mapper.convertValue(parameters, Map.class);
-        return McpSchema.CallToolRequest.builder(toolName)
+        Map<String, Object> arguments = mapper.convertValue(parameters, new TypeReference<>() {});
+        return McpSchema.CallToolRequest.builder()
+                .name(toolName)
                 .arguments(arguments)
                 .build();
     }
