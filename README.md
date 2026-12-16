@@ -1,34 +1,142 @@
-# MCP на Java шаг за шагом, от ручной реализации до Spring AI
+# MCPulsor
 
-## Модуль 1. Что такое MCP, его архитектура
+Учебный проект по Model Context Protocol (MCP) на Java 25. В нём прошли путь от первого инструмента на Java SDK до связки **Spring AI + Ollama**, в которой локальная модель вызывает инструменты отдельного MCP-сервера.
 
-![img.png](img.png)
+| Модуль | Что делает |
+| --- | --- |
+| [mcpulsor-server](mcpulsor-server/) | Публикует инструменты через Streamable HTTP на `/mcpulsor`. |
+| [mcpulsor-client](mcpulsor-client/) | Показывает прямую работу с Java SDK: инициализацию сессии, получение списка инструментов и вызов инструмента. |
+| [mcpulsor-host](mcpulsor-host/) | Передаёт вопрос в Ollama через Spring AI, подключает MCP-инструменты к `ChatClient` и обрабатывает запросы sampling от сервера. |
 
-## Модуль 2. MCP сервер
+Сервер и хост используют Spring Boot 3.5.16, Spring AI 1.1.2 и MCP Java SDK 0.17.0.
 
-![img_1.png](img_1.png)
+## Как проходит запрос
 
-![img_2.png](img_2.png)
+```mermaid
+sequenceDiagram
+    participant H as Хост Spring AI
+    participant O as Ollama
+    participant S as MCP-сервер
+    H->>O: Вопрос и описания инструментов
+    O-->>H: Запрос на вызов инструмента
+    H->>S: tools/call
+    opt Вызван diagnostator
+        S->>H: sampling/createMessage
+        H->>O: Запрос с тестовым профилем и пульсом
+        O-->>H: Ответ модели
+        H-->>S: Результат sampling
+    end
+    S-->>H: Результат инструмента
+    H->>O: Вопрос и результат инструмента
+    O-->>H: Итоговый ответ
+```
 
-![img_3.png](img_3.png)
+- **`bioSensor`** принимает `numberOfDays` и возвращает демонстрационные данные о пульсе и состоянии.
+- **`diagnostator`** принимает `name`, собирает тестовый профиль и пульс, затем запрашивает генерацию у модели через MCP sampling. Для вызова нужен клиент с поддержкой sampling, например `mcpulsor-host`.
+- **`Allergator`** показывает регистрацию инструмента Spring AI через `@Tool` и `ToolCallbacks` наряду с инструментами на `@McpTool`.
 
-![img_4.png](img_4.png)
+## Запуск
 
-![img_5.png](img_5.png)
+### Проверить сервер в MCP Inspector
 
-## Модуль 3. MCP клиент
+Нужен Docker с Compose. Из корня проекта запусти сервер и Inspector:
 
-![img_6.png](img_6.png)
+```bash
+docker compose up -d --build server-http inspector-http
+docker compose logs inspector-http
+```
 
-![img_7.png](img_7.png)
+Открой [Inspector](http://localhost:6274) по ссылке из лога. Выбери **Streamable HTTP** и введи `http://server-http:8091/mcpulsor`. После подключения открой **Tools → List Tools** и вызови `bioSensor` с аргументами:
 
-## Модуль 4. Host
-![img_8.png](img_8.png)
+```json
+{"numberOfDays": 5}
+```
 
-## Модуль 7. Семплинг
-![img_9.png](img_9.png)
+`server-http` — имя сервиса внутри сети Compose. Для приложений, запущенных на компьютере, адрес сервера — `http://localhost:8091/mcpulsor`.
 
-![img_10.png](img_10.png)
+### Запустить хост с Ollama
 
-## Модуль 8. MCP Spring
-![img_11.png](img_11.png)
+Нужны JDK 25, Maven, запущенный MCP-сервер и Ollama на порту `11434`. Для сервиса `ollama` в Compose настроен GPU NVIDIA.
+
+```bash
+docker compose up -d ollama
+docker compose exec ollama ollama list
+```
+
+Когда в списке появится модель `PetrosStav/gemma3-tools:4b`, собери и запусти хост:
+
+```bash
+mvn -pl mcpulsor-host package
+java -jar mcpulsor-host/target/mcpulsor-host-0.0.1-SNAPSHOT.jar
+```
+
+Хост отправит демонстрационный вопрос из [McpulsorHostApplication.java](mcpulsor-host/src/main/java/ru/t1/mcpulsor/McpulsorHostApplication.java) и выведет ответ в консоль. Адрес MCP-сервера, адрес Ollama и имя модели заданы в [application.yml хоста](mcpulsor-host/src/main/resources/application.yml).
+
+## Что сделали по ходу курса
+
+1. Собрали MCP-сервер и первый инструмент вручную, разобрали stdio и Streamable HTTP.
+2. Написали Java-клиент для получения списка инструментов и вызова по JSON-RPC.
+3. Подключили Ollama к хосту, разобрали выбор инструментов моделью, схемы аргументов и логирование MCP.
+4. Реализовали sampling, чтобы инструмент на сервере мог запросить генерацию у модели через хост.
+5. Перенесли сервер и хост на Spring AI, вынесли настройку транспорта в YAML и подключили аннотации для инструментов, логирования и sampling.
+
+## Схемы по темам
+
+<details>
+<summary>Архитектура и транспорт</summary>
+
+![Кто участвует в запросе](images/architecture.svg)
+
+![Как доставить сообщение](images/transport.svg)
+
+</details>
+
+<details>
+<summary>Настройка и возможности сервера</summary>
+
+![Как настроен сервер](images/server-config.svg)
+
+![Что сервер сообщает клиенту](images/capabilities.svg)
+
+</details>
+
+<details>
+<summary>Контракт и обработчик bioSensor</summary>
+
+![Как описать инструмент](images/tool-schema.svg)
+
+![Что делает обработчик](images/handler.svg)
+
+</details>
+
+<details>
+<summary>Java-клиент и возможности MCP</summary>
+
+![Как клиент начинает работу](images/client.svg)
+
+![Кто запрашивает операцию](images/client-capabilities.svg)
+
+</details>
+
+<details>
+<summary>Хост и Ollama</summary>
+
+![Как хост обращается к модели](images/ollama.svg)
+
+</details>
+
+<details>
+<summary>diagnostator и обратный вызов sampling</summary>
+
+![Что получает diagnostator](images/diagnostator.svg)
+
+![Как сервер запрашивает генерацию](images/sampling.svg)
+
+</details>
+
+<details>
+<summary>Переход на Spring AI</summary>
+
+![Что взял на себя Spring AI](images/spring-ai.svg)
+
+</details>
