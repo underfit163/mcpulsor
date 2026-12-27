@@ -10,26 +10,44 @@
 
 Сервер и хост используют Spring Boot 3.5.16, Spring AI 1.1.2 и MCP Java SDK 0.17.0.
 
-## Как проходит запрос
+## Как Spring AI обрабатывает вызов инструмента
 
 ```mermaid
 sequenceDiagram
+    participant O as Модель в Ollama
     participant H as Хост Spring AI
-    participant O as Ollama
+    participant C as MCP-клиент хоста
     participant S as MCP-сервер
     H->>O: Вопрос и описания инструментов
-    O-->>H: Запрос на вызов инструмента
-    H->>S: tools/call
-    opt Вызван diagnostator
-        S->>H: sampling/createMessage
-        H->>O: Запрос с тестовым профилем и пульсом
-        O-->>H: Ответ модели
-        H-->>S: Результат sampling
+    O-->>H: Ответ модели
+    loop Пока в ответе есть tool_calls
+        H->>H: Найти ToolCallback и разобрать аргументы
+        H->>C: CallToolRequest с именем и аргументами
+        C->>S: tools/call
+        S->>S: Связать аргументы с параметрами Java-метода и вызвать его
+        opt diagnostator запрашивает генерацию
+            S->>C: sampling/createMessage
+            C->>H: Вызов обработчика @McpSampling
+            H->>O: Тестовый профиль и пульс
+            O-->>H: Ответ модели
+            H-->>C: CreateMessageResult
+            C-->>S: Результат sampling
+        end
+        S-->>C: CallToolResult
+        C-->>H: Результат инструмента
+        H->>O: История диалога с результатом вызова
+        O-->>H: Текст или следующий вызов
     end
-    S-->>H: Результат инструмента
-    H->>O: Вопрос и результат инструмента
-    O-->>H: Итоговый ответ
+    H->>H: Вывести итоговый текст в консоль
 ```
+
+1. **Модель** выбирает инструмент по описанию и формирует аргументы по JSON Schema. Например, для вопроса «Я Коля, чем я болен?» она может запросить `diagnostator` с аргументами `{"name":"Коля"}`.
+2. **Spring AI на хосте** проверяет `hasToolCalls()`. Если вызовов нет, хост выводит текст. Иначе Spring AI находит обработчик по имени, а `SyncMcpToolCallback` разбирает JSON в `Map<String, Object>`.
+3. **MCP-клиент** отправляет имя инструмента и аргументы серверу по JSON-RPC через Streamable HTTP.
+4. **MCP-сервер** сопоставляет ключи с параметрами Java-метода и вызывает его через Reflection. Для `diagnostator` сервер сам подставляет `McpSyncRequestContext`, а значение `name` берёт из аргументов.
+5. **Spring AI на хосте** добавляет результат в историю как `ToolResponseMessage` и снова обращается к модели. Цикл продолжается, пока модель запрашивает инструменты.
+
+### Инструменты сервера
 
 - **`bioSensor`** принимает `numberOfDays` и возвращает демонстрационные данные о пульсе и состоянии.
 - **`diagnostator`** принимает `name`, собирает тестовый профиль и пульс, затем запрашивает генерацию у модели через MCP sampling. Для вызова нужен клиент с поддержкой sampling, например `mcpulsor-host`.
